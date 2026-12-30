@@ -613,6 +613,8 @@
 <!-- Основной экран -->
 <div id="screen-dashboard" class="wrap">
 
+  <div id="keepalive-status" style="font-size:12px;color:var(--text-muted);text-align:right;margin-bottom:6px"></div>
+
   <div class="tabs">
     <button class="tab active" onclick="switchTab('recipes', this)">Рецепты</button>
     <button class="tab" onclick="switchTab('pending', this)">На модерации <span id="pending-count"></span></button>
@@ -943,6 +945,8 @@
       document.getElementById('app-header').style.display      = 'flex';
       loadRecipes();
       loadPending();
+      // setTimeout: запросы прямо из onAuthStateChange могут зависнуть в supabase-js
+      setTimeout(loadKeepalive, 0);
     } else {
       document.getElementById('screen-login').style.display    = '';
       document.getElementById('screen-dashboard').style.display = 'none';
@@ -950,6 +954,26 @@
       document.getElementById('app-header').style.display      = 'none';
     }
   });
+
+  // ── Сигнал активности (supabase_keepalive.sql) ───────────
+
+  async function loadKeepalive() {
+    const el = document.getElementById('keepalive-status');
+    const { data, error } = await db.from('keepalive').select('pinged_at').maybeSingle();
+    let text, warn = true;
+    if (error) {
+      text = 'Последний сигнал: не удалось прочитать (запущен ли supabase_keepalive.sql?)';
+    } else if (!data) {
+      text = 'Последний сигнал: ещё не было';
+    } else {
+      const when = new Date(data.pinged_at);
+      warn = Date.now() - when.getTime() > 48 * 3600 * 1000;
+      text = 'Последний сигнал: ' + when.toLocaleString('ru-RU') +
+             (warn ? ' — больше двух дней назад, проверьте GitHub Actions' : '');
+    }
+    el.textContent = text;
+    el.style.color = warn ? '#B3261E' : 'var(--text-muted)';
+  }
 
   // ── Вкладки ──────────────────────────────────────────────
 

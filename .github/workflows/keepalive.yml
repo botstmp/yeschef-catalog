@@ -1,0 +1,28 @@
+name: Supabase keepalive
+
+# Раз в сутки отмечает активность в базе, чтобы Supabase не поставил проект на паузу.
+# В публичном репозитории GitHub отключает расписание после 60 дней без коммитов:
+# включить обратно — вкладка Actions → Supabase keepalive → Enable workflow.
+
+on:
+  schedule:
+    - cron: '17 3 * * *'   # ежедневно, 03:17 UTC
+  workflow_dispatch:        # ручной запуск для проверки
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: https://olcyjvqavdujwxrgygid.supabase.co
+      SUPABASE_KEY: sb_publishable_eBU12Gz8DHeARRjWcg5snw_dq4MJDxw   # публичный ключ, тот же, что в admin.html
+    steps:
+      - name: Ping
+        run: |
+          curl --fail-with-body --silent --show-error --retry 3 --retry-delay 30 --max-time 60 \
+            -X POST "$SUPABASE_URL/rest/v1/rpc/keepalive_ping" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}'
